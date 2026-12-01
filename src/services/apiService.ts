@@ -62,7 +62,7 @@ async function streamDirectFromAI({
       name: 'groq',
       url: 'https://api.groq.com/openai/v1/chat/completions',
       key: HARDCODED_GROQ_KEY,
-      models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']
+      models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b']
     }
   ]
 
