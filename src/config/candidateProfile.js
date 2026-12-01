@@ -6,26 +6,28 @@
  */
 
 export const DEFAULT_CANDIDATE_PROFILE = {
-  role: 'Senior Backend / Full-Stack Engineer (3+ yrs exp · Node.js, TypeScript, AWS, Microservices)',
+  role: 'Full-Stack Engineer (3+ yrs exp · Angular, Node.js, NestJS, TypeScript, AWS)',
   techStack:
-    'TypeScript, JavaScript (ES6+), Node.js, Express, RESTful APIs, Microservices, PostgreSQL, MySQL, Redis, Kafka, RabbitMQ, AWS (EC2, RDS, S3, Lambda, SQS, ECS, CloudFront), Docker, GitHub Actions CI/CD, React.js, Next.js, Zustand, React Query, Tailwind CSS, WebSockets, JWT / OTP Auth, TDD, SOLID',
-  projects: `CANDIDATE: Prem Hagaragi | Senior Backend / Full-Stack Engineer (3+ years experience) | B.E. Computer Science (CGPA 7.47/10) | AWS Certified Cloud Practitioner
+    'TypeScript, JavaScript (ES6+), HTML5, CSS3, SQL, Angular, Vue.js, NgRx, RxJS, Angular Material, Tailwind CSS, Node.js, NestJS, Express, RESTful APIs, WebSockets, JWT / OTP Auth, PostgreSQL, MySQL, Redis, Kafka, RabbitMQ, AWS RDS, AWS SQS, Prisma, AWS (EC2, S3, Lambda, SQS, RDS, CloudFront, ECS), Docker, GitHub Actions CI/CD, TDD, SOLID',
+  projects: `CANDIDATE: Prem Hagaragi | Full-Stack Engineer (3+ years building Angular frontends, Node.js backends & AWS-hosted data-integrated platforms) | B.E. Computer Science, Gogte Institute of Technology, Belagavi (CGPA 7.47/10) | Certifications: AWS Certified Cloud Practitioner, Micro Frontend Architecture (LinkedIn Learning)
 
 1. Minsyst Consulting Pvt Ltd — Associate Consultant (Aug 2023 – May 2026)
-- Client / Environment: Enterprise application development and integrations for the Aditya Birla Group around an Oracle PeopleSoft environment (employee information management, organizational data, operational business workflows, data retrieval, and reporting).
-- Architecture & Backend: Primary Node.js + TypeScript + Express developer building 12+ REST APIs with strict layered architecture: routes -> controllers (HTTP req/res) -> services (business logic & validation) -> repositories (database interactions). Implemented request validation, authentication, centralized error handling, and automated tests covering ~75% of critical backend flows.
-- Databases & Performance: PostgreSQL and MySQL on AWS RDS (joins, filtering, aggregations). Tuned frequent/slow queries via indexing and query analysis, plus Redis caching for frequently accessed data—reducing data overhead by 25% and improving API response times by 30%.
-- Enterprise Integrations & Async Processing: Integrated Oracle PeopleSoft enterprise data sources, SQL databases, and AWS S3 for file/data processing. Used Apache Kafka and AWS SQS to decouple downstream background workflows from primary API responses and handle integration failures reliably.
-- Frontend & Deployment: Contributed to React-based dashboards and data-driven workflow interfaces (20% higher engagement, 15% improved retention). Deployed via Docker and CI/CD pipelines on AWS (EC2, RDS, S3, ECS); worked in Agile/Scrum sprints with stakeholders.
+- Client / Environment: Enterprise application development and integrations for the Aditya Birla Group around an Oracle PeopleSoft environment (employee information management, organizational data, operational business workflows, visualization dashboards, and reporting).
+- Frontend (Angular): Built and maintained Angular frontend applications, translating user and business requirements into dashboard and workflow features; contributed to 20% higher engagement and 15% improved retention.
+- Backend & Architecture (Node.js): Primary Node.js + TypeScript + Express developer building 12+ REST APIs with strict layered architecture: routes -> controllers (HTTP req/res) -> services (business logic & validation) -> repositories (database interactions). Implemented request validation, JWT/auth, centralized exception handling, and automated tests covering 75% of critical backend functionality (improved API response times by 30%).
+- Databases & Caching: PostgreSQL and MySQL on AWS RDS (joins, filtering, aggregations). Tuned queries via indexing/analysis and added Redis caching, reducing data overhead by 25%.
+- Integrations & Async Pipelines: Integrated Oracle PeopleSoft data sources, SQL databases, and AWS S3 for data processing and file management. Integrated Apache Kafka and AWS SQS into backend event pipelines to decouple background workflows and maintain reliable data flow across distributed services.
+- Deployment & Practices: Supported Docker and CI/CD deployments to AWS (EC2, S3, ECS); collaborated with stakeholders in Agile/Scrum sprints.
 
 2. LTIMindtree — Senior Full-Stack Engineer, Chubb India Offshore AI Squad (Aug 2026 – Oct 2026)
-- Short, recent squad engagement aligned with the Chubb AI engineering team.
-- Worked in an enterprise microservices environment on AWS EC2 building Node.js/TypeScript backend services consumed by a React frontend.
-- Collaborated with AI Architects, QEs, and BAs on Kafka-integrated data pipelines, CI/CD deployments, and AWS Lambda-driven, AI-assisted engineering workflows aligned with enterprise standards.
+- Short, recent squad engagement aligned with the Chubb AI engineering squad.
+- Worked within an enterprise Angular frontend and Node.js (NestJS) microservice environment deployed on AWS EC2 for Chubb.
+- Collaborated with AI Architects, QEs, and BAs on squad delivery, Kafka-integrated data pipelines, and CI/CD-driven deployment processes.
+- Applied Node.js-based service patterns and AWS Lambda-driven, AI-assisted engineering workflows aligned with enterprise development standards.
 
-3. Selected Outside / Open-Source Projects
-- FloodGate (npm package): Published Node.js distributed rate-limiter supporting sliding-window and token-bucket algorithms using atomic Redis Lua scripts for high-concurrency distributed workloads; built with TDD.
-- Market Map Maker: Full-stack open-source visualization platform (500+ active users) with a Node.js/TypeScript backend and React Flow + Zustand drag-and-drop canvas following SOLID principles and dependency injection.`
+3. Selected Projects
+- FloodGate (Distributed Rate Limiter, npm package): Published a Node.js package implementing sliding-window and token-bucket algorithms with atomic Redis Lua scripts for high-concurrency workloads; built with TDD.
+- Market Map Maker (Interactive Visualization Platform): Full-stack open-source platform with a drag-and-drop canvas built in Angular with RxJS-based state management; applied SOLID principles and dependency injection for a maintainable, state-synchronized architecture.`
 }
 
 export function formatCandidateContext(profile = DEFAULT_CANDIDATE_PROFILE) {
