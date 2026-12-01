@@ -82,10 +82,14 @@ export class SpeechService {
 
   public async start(): Promise<boolean> {
     this.isActive = true
-    this.lastAnsweredTimestamp = 0
 
-    // If socket is already open and recording, we are already listening!
-    if (this.ws?.readyState === WebSocket.OPEN && this.mediaRecorder?.state === 'recording') {
+    // If socket is already open and recording with a live audio track, we are already listening!
+    const hasLiveTrack = Boolean(
+      this.mediaStream &&
+      this.mediaStream.active &&
+      this.mediaStream.getAudioTracks().some((t) => t.readyState === 'live')
+    )
+    if (this.ws?.readyState === WebSocket.OPEN && this.mediaRecorder?.state === 'recording' && hasLiveTrack) {
       this.callbacks.onStatusChange('listening')
       return true
     }
@@ -98,11 +102,13 @@ export class SpeechService {
       const deepgramKey = await this.getDeepgramKey()
 
       // 2. Request user microphone with mobile noise-cancellation constraints (reuse stream if active)
-      if (
-        !this.mediaStream ||
-        !this.mediaStream.active ||
-        !this.mediaStream.getAudioTracks().some((t) => t.readyState === 'live')
-      ) {
+      if (!hasLiveTrack) {
+        if (this.mediaStream) {
+          this.mediaStream.getTracks().forEach((track) => {
+            track.onended = null
+            track.stop()
+          })
+        }
         this.mediaStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
@@ -111,9 +117,19 @@ export class SpeechService {
             sampleRate: 16000
           }
         })
+        // Auto-recover if Android OS interrupts or ends the microphone track (e.g. call / audio focus change)
+        this.mediaStream.getAudioTracks().forEach((track) => {
+          track.onended = () => {
+            console.warn('[SpeechService] Audio track ended unexpectedly by OS; attempting revival...')
+            if (this.isActive) {
+              this.cleanupSocket()
+              this.start()
+            }
+          }
+        })
       }
       // Guarantee track enabled state matches current isMuted state
-      this.mediaStream.getAudioTracks().forEach((track) => {
+      this.mediaStream!.getAudioTracks().forEach((track) => {
         track.enabled = !this.isMuted
       })
 
@@ -161,6 +177,14 @@ export class SpeechService {
           // and ensures instant 0ms transcription the microsecond the user unmutes.
           if (event.data.size > 0 && this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(event.data)
+          }
+        }
+
+        this.mediaRecorder.onerror = (ev) => {
+          console.error('[SpeechService] MediaRecorder error:', ev)
+          if (this.isActive) {
+            this.cleanupSocket()
+            this.start()
           }
         }
 
@@ -289,8 +313,8 @@ export class SpeechService {
       return true
     } catch (err: any) {
       console.error('[Deepgram] Failed to start live audio capture:', err.message || err)
-      this.callbacks.onStatusChange('error')
       this.stop()
+      this.callbacks.onStatusChange('error')
       return false
     }
   }
@@ -319,7 +343,10 @@ export class SpeechService {
     }
 
     if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((track) => track.stop())
+      this.mediaStream.getTracks().forEach((track) => {
+        track.onended = null
+        track.stop()
+      })
       this.mediaStream = null
     }
 

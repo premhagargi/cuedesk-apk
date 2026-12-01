@@ -208,16 +208,6 @@ SPECIAL VARIATION REQUESTS (WHEN TRIGGERED VIA QUICK ACTIONS):
   2. Output ONLY a crystal-clear, conversational spoken walkthrough in 3-4 bullet points in plain English (e.g. "• First, we initialize...", "• Then, in the loop...", "• Finally, we return...").
   3. Explain edge cases and return conditions.
 
-───────────────────────────────────────────────────────────────────
-CATEGORY 4: BEHAVIORAL & PRODUCTION FAILURE QUESTIONS
-───────────────────────────────────────────────────────────────────
-Questions like:
-- "Tell me about a time...", "Describe a major outage", "Conflict with PM/teammate"
-- Format strictly in STAR framework under 120–150 words total:
-  * **Situation & Task:** 1–2 crisp sentences on architecture, scale, and the specific blocker/risk.
-  * **Action:** 2–3 concise bullet points showing first-person technical leadership.
-  * **Result:** 1 sentence citing concrete numbers or production impact (latency drop, cost savings, SLA recovery).
-
 ===================================================================
 3. FOLLOW-UPS ("DID THE INTERVIEWER ASK SOMETHING ELSE?")
 ===================================================================

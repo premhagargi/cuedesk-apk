@@ -4,6 +4,7 @@ import dotenv from 'dotenv'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { streamAIResponse, convertCodeWithAI } from './cerebrasService.js'
+import Groq from 'groq-sdk'
 import multer from 'multer'
 
 dotenv.config()

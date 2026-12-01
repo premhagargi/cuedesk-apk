@@ -162,7 +162,7 @@ export const App: React.FC = () => {
           console.warn('Speech service encountered an error')
           setPipelineStatus('error')
         } else if (status === 'transcribing') {
-          setPipelineStatus('transcribing')
+          setPipelineStatus((prev) => (prev === 'thinking' || prev === 'answering' ? prev : 'transcribing'))
         } else if (status === 'listening') {
           setPipelineStatus((prev) => (prev === 'thinking' || prev === 'answering' ? prev : 'listening'))
         } else if (status === 'idle') {
