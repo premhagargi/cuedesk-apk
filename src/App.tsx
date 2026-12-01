@@ -7,6 +7,7 @@ import { ResumeSidebar } from './components/ResumeSidebar'
 import { SpeechService } from './services/speechService'
 import { streamChatAnswer, convertCode } from './services/apiService'
 import { parseAnswer, extractFunctionOnly } from './utils/answerParser'
+import { DEFAULT_CANDIDATE_CONTEXT } from './config/candidateProfile'
 import { AppMode, HistoryTurn, Language, Message, PipelineStatus } from './types'
 import { Sparkles, ArrowDown } from 'lucide-react'
 
@@ -23,9 +24,14 @@ export const App: React.FC = () => {
   const [isResumeOpen, setIsResumeOpen] = useState(false)
   const [candidateContext, setCandidateContext] = useState(() => {
     try {
-      return localStorage.getItem('cuedesk_resume_context') || ''
+      const isCustom = localStorage.getItem('cuedesk_resume_custom') === 'true'
+      if (isCustom) {
+        const saved = localStorage.getItem('cuedesk_resume_context')
+        if (saved && saved.trim()) return saved
+      }
+      return DEFAULT_CANDIDATE_CONTEXT
     } catch {
-      return ''
+      return DEFAULT_CANDIDATE_CONTEXT
     }
   })
 
@@ -274,13 +280,24 @@ export const App: React.FC = () => {
     speechServiceRef.current?.markAnswered()
     setInterimTranscript('')
 
-    // Auto-detect target language if user requested Python or JavaScript explicitly
-    let currentLang = defaultLanguage
+    // Auto-detect target language if user requested Python or JavaScript explicitly,
+    // otherwise preserve Python continuity if the latest turn used Python and prompt isn't JS-ecosystem specific.
+    const latestPriorMsg = isReAnswer && messageIdToUse
+      ? messagesRef.current.find((m) => m.id === messageIdToUse)
+      : messagesRef.current[messagesRef.current.length - 1]
+    let currentLang: Language = defaultLanguage
     const lowerPrompt = textToAsk.toLowerCase()
-    if (lowerPrompt.includes('python') || lowerPrompt.includes('in py') || lowerPrompt.includes('to py')) {
+    if (lowerPrompt.includes('python') || /\b(in|to|using)\s+py\b/.test(lowerPrompt)) {
       currentLang = 'python'
-    } else if (lowerPrompt.includes('javascript') || lowerPrompt.includes('in js') || lowerPrompt.includes('to js')) {
+    } else if (
+      lowerPrompt.includes('javascript') ||
+      lowerPrompt.includes('typescript') ||
+      /\b(in|to|using)\s+(js|ts)\b/.test(lowerPrompt) ||
+      /\b(react|angular|next\.?js|nest\.?js|vue|node\.?js|express)\b/.test(lowerPrompt)
+    ) {
       currentLang = 'javascript'
+    } else if (latestPriorMsg?.language === 'python') {
+      currentLang = 'python'
     }
 
     const newMessageId = isReAnswer && messageIdToUse ? messageIdToUse : 'msg_' + Date.now()
@@ -470,20 +487,25 @@ export const App: React.FC = () => {
       const convertedFunctionOnly = extractFunctionOnly(converted)
 
       setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId
-            ? {
-                ...m,
-                language: targetLanguage,
-                parsed: {
-                  ...m.parsed,
-                  code: converted,
-                  codeFunctionOnly: convertedFunctionOnly,
-                  language: targetLanguage
-                }
-              }
-            : m
-        )
+        prev.map((m) => {
+          if (m.id !== messageId) return m
+          const fenceLang = targetLanguage === 'python' ? 'python' : 'javascript'
+          const codeMatch = m.answerRaw.match(/```(?:[a-zA-Z0-9_-]+\n)?[\s\S]*?(?:```|$)/)
+          const updatedRaw = codeMatch
+            ? m.answerRaw.replace(codeMatch[0], `\`\`\`${fenceLang}\n${converted}\n\`\`\``)
+            : m.answerRaw
+          return {
+            ...m,
+            language: targetLanguage,
+            answerRaw: updatedRaw,
+            parsed: {
+              ...m.parsed,
+              code: converted,
+              codeFunctionOnly: convertedFunctionOnly,
+              language: targetLanguage
+            }
+          }
+        })
       )
     } catch (err: any) {
       console.error('Code conversion error:', err)

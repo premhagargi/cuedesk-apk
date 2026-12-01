@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { X, User, Briefcase, Code, Sparkles, Check } from 'lucide-react'
+import { X, User, Briefcase, Code, Sparkles, Check, RotateCcw } from 'lucide-react'
+import {
+  DEFAULT_CANDIDATE_PROFILE,
+  DEFAULT_CANDIDATE_CONTEXT,
+  formatCandidateContext
+} from '../config/candidateProfile'
 
 interface ResumeSidebarProps {
   isOpen: boolean
@@ -12,50 +17,86 @@ export const ResumeSidebar: React.FC<ResumeSidebarProps> = ({
   onClose,
   onSaveContext
 }) => {
-  const [role, setRole] = useState('')
-  const [techStack, setTechStack] = useState('')
-  const [projects, setProjects] = useState('')
+  const [role, setRole] = useState(DEFAULT_CANDIDATE_PROFILE.role)
+  const [techStack, setTechStack] = useState(DEFAULT_CANDIDATE_PROFILE.techStack)
+  const [projects, setProjects] = useState(DEFAULT_CANDIDATE_PROFILE.projects)
+  const [isCustom, setIsCustom] = useState(false)
   const [savedNotice, setSavedNotice] = useState(false)
 
-  // Load from localStorage on mount
+  // Load user override from localStorage only if explicitly customized; otherwise use candidateProfile.js
   useEffect(() => {
     try {
+      const hasCustom = localStorage.getItem('cuedesk_resume_custom') === 'true'
       const saved = localStorage.getItem('cuedesk_resume_data')
-      if (saved) {
+      if (hasCustom && saved) {
         const parsed = JSON.parse(saved)
-        setRole(parsed.role || '')
-        setTechStack(parsed.techStack || '')
-        setProjects(parsed.projects || '')
+        if (parsed.role?.trim() || parsed.techStack?.trim() || parsed.projects?.trim()) {
+          setRole(parsed.role || '')
+          setTechStack(parsed.techStack || '')
+          setProjects(parsed.projects || '')
+          setIsCustom(true)
+          onSaveContext(formatCandidateContext(parsed))
+          return
+        }
       }
+      onSaveContext(DEFAULT_CANDIDATE_CONTEXT)
     } catch (e) {
       console.warn('Failed to load resume context from localStorage:', e)
+      onSaveContext(DEFAULT_CANDIDATE_CONTEXT)
     }
   }, [])
 
-  // Compile full context string whenever fields change
-  const buildContextString = (r: string, ts: string, p: string) => {
-    const parts: string[] = []
-    if (r.trim()) parts.push(`Target Role / Experience: ${r.trim()}`)
-    if (ts.trim()) parts.push(`Primary Tech Stack: ${ts.trim()}`)
-    if (p.trim()) parts.push(`Key Projects, Challenges & Architecture:\n${p.trim()}`)
-    return parts.join('\n\n')
+  const persistProfile = (nextRole: string, nextStack: string, nextProjects: string, customFlag: boolean) => {
+    const compiled = formatCandidateContext({
+      role: nextRole,
+      techStack: nextStack,
+      projects: nextProjects
+    })
+    try {
+      if (customFlag) {
+        localStorage.setItem('cuedesk_resume_custom', 'true')
+        localStorage.setItem(
+          'cuedesk_resume_data',
+          JSON.stringify({ role: nextRole, techStack: nextStack, projects: nextProjects })
+        )
+        localStorage.setItem('cuedesk_resume_context', compiled)
+      } else {
+        localStorage.removeItem('cuedesk_resume_custom')
+        localStorage.removeItem('cuedesk_resume_data')
+        localStorage.removeItem('cuedesk_resume_context')
+      }
+    } catch {}
+    onSaveContext(compiled)
   }
 
-  // Auto-save whenever fields change so closing sidebar never loses context
-  useEffect(() => {
-    const compiled = buildContextString(role, techStack, projects)
-    try {
-      localStorage.setItem(
-        'cuedesk_resume_data',
-        JSON.stringify({ role, techStack, projects })
-      )
-      localStorage.setItem('cuedesk_resume_context', compiled)
-    } catch {}
+  const handleFieldChange = (field: 'role' | 'techStack' | 'projects', value: string) => {
+    const nextRole = field === 'role' ? value : role
+    const nextStack = field === 'techStack' ? value : techStack
+    const nextProjects = field === 'projects' ? value : projects
+    if (field === 'role') setRole(value)
+    if (field === 'techStack') setTechStack(value)
+    if (field === 'projects') setProjects(value)
+    setIsCustom(true)
+    persistProfile(nextRole, nextStack, nextProjects, true)
+  }
 
-    onSaveContext(compiled)
-  }, [role, techStack, projects])
+  const handleResetDefault = () => {
+    setRole(DEFAULT_CANDIDATE_PROFILE.role)
+    setTechStack(DEFAULT_CANDIDATE_PROFILE.techStack)
+    setProjects(DEFAULT_CANDIDATE_PROFILE.projects)
+    setIsCustom(false)
+    persistProfile(
+      DEFAULT_CANDIDATE_PROFILE.role,
+      DEFAULT_CANDIDATE_PROFILE.techStack,
+      DEFAULT_CANDIDATE_PROFILE.projects,
+      false
+    )
+    setSavedNotice(true)
+    setTimeout(() => setSavedNotice(false), 2000)
+  }
 
   const handleSave = () => {
+    persistProfile(role, techStack, projects, isCustom)
     setSavedNotice(true)
     setTimeout(() => setSavedNotice(false), 2000)
   }
@@ -108,7 +149,7 @@ export const ResumeSidebar: React.FC<ResumeSidebarProps> = ({
             <input
               type="text"
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => handleFieldChange('role', e.target.value)}
               placeholder="e.g. Senior Frontend / Full-Stack Engineer (4 years exp)"
               className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-600 transition-colors"
             />
@@ -123,7 +164,7 @@ export const ResumeSidebar: React.FC<ResumeSidebarProps> = ({
             <input
               type="text"
               value={techStack}
-              onChange={(e) => setTechStack(e.target.value)}
+              onChange={(e) => handleFieldChange('techStack', e.target.value)}
               placeholder="e.g. React, TypeScript, Next.js, Node.js, Angular, Python, AWS, Docker"
               className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-600 transition-colors"
             />
@@ -137,7 +178,7 @@ export const ResumeSidebar: React.FC<ResumeSidebarProps> = ({
             <textarea
               rows={9}
               value={projects}
-              onChange={(e) => setProjects(e.target.value)}
+              onChange={(e) => handleFieldChange('projects', e.target.value)}
               placeholder={`e.g.
 • Built a semantic search platform using RAG with OpenAI embeddings, Pinecone, and LangChain. Handled 500k documents with <200ms latency.
 • Architected high-throughput payment webhook processor in Node.js & Redis Streams with idempotency keys.
@@ -147,17 +188,27 @@ export const ResumeSidebar: React.FC<ResumeSidebarProps> = ({
           </div>
         </div>
 
-        {/* Footer with Save / Done button */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-slate-500">
+        {/* Footer with Reset / Save / Done buttons */}
+        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[11px] text-slate-500">
             {savedNotice ? (
               <span className="text-emerald-600 flex items-center gap-1 font-semibold">
-                <Check className="w-3.5 h-3.5" /> Saved to browser
+                <Check className="w-3.5 h-3.5" /> Saved
               </span>
+            ) : isCustom ? (
+              <button
+                type="button"
+                onClick={handleResetDefault}
+                className="flex items-center gap-1 text-slate-500 hover:text-indigo-600 font-medium transition-colors"
+                title="Reset back to src/config/candidateProfile.js"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset default</span>
+              </button>
             ) : (
-              'Auto-grounded in chat'
+              <span>Using default profile</span>
             )}
-          </span>
+          </div>
           <div className="flex items-center gap-2">
             <button
               onClick={handleSave}

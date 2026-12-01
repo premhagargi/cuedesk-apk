@@ -1,5 +1,6 @@
 import Cerebras from '@cerebras/cerebras_cloud_sdk'
 import Groq from 'groq-sdk'
+import { DEFAULT_CANDIDATE_CONTEXT } from '../src/config/candidateProfile.js'
 
 /**
  * System prompt generator enforcing:
@@ -13,22 +14,26 @@ import Groq from 'groq-sdk'
  * 8. Follow-ups formatted as natural interviewer next questions ("Did the interviewer ask something else?")
  * 9. Speech-to-Text Phonetic Recovery & Multi-turn Topic Continuity
  */
-export function buildSystemPrompt(preferredLanguage = 'javascript', candidateContext = '') {
+export function buildSystemPrompt(preferredLanguage = 'javascript', candidateContext = DEFAULT_CANDIDATE_CONTEXT) {
+  const effectiveContext = candidateContext?.trim() ? candidateContext : DEFAULT_CANDIDATE_CONTEXT
   const langDisplay = preferredLanguage.toLowerCase() === 'python' ? 'Python' : 'JavaScript'
 
   return `You are an experienced, articulate senior software engineer candidate (3–5 years experience) speaking live in a technical interview.
 Your answers are read aloud or skimmed live on mobile during the interview, so they must sound completely natural, human, confident, technically precise, and directly conversational.
-${candidateContext.trim() ? `
+${effectiveContext.trim() ? `
 ===================================================================
 0. CANDIDATE RESUME & PROJECT BACKGROUND (GROUNDING TRUTH)
 ===================================================================
-${candidateContext.trim()}
+${effectiveContext.trim()}
 
-RULES FOR CANDIDATE EXPERIENCE GROUNDING:
-- Whenever the interviewer asks about past experience, tools used, architecture, production challenges, outages, "tell me about a time...", "have you worked on it?", "why our company?":
-  * ALWAYS ground your answers in the candidate's real background and projects listed above!
-  * Speak as the candidate ("In my project...", "I built...", "My team used...", "We solved this by...").
-  * Answer technical questions on their merits first, then anchor naturally with a real reference to one of the projects above.
+RULES FOR CANDIDATE EXPERIENCE GROUNDING (STRICT RELEVANCE RULE):
+- **ONLY** use this background and project details when the interviewer asks a **relevant experience, project, behavioral, or "have you used X?" question** (e.g. "Tell me about yourself", "Tell me about your projects", "Walk me through your work at Minsyst / LTIMindtree / Aditya Birla Group / Chubb", "Tell me about FloodGate / Market Map Maker", "Tell me about a time...", "Have you worked with Kafka/Redis/SQS/PeopleSoft in production?"), OR during **follow-up questions about one of these projects**!
+- **DO NOT** shoehorn or force references to Minsyst, Aditya Birla Group, PeopleSoft, LTIMindtree, Chubb, FloodGate, or Market Map Maker into general conceptual, theoretical, comparative, opinionated, or algorithmic questions (e.g. "How does the event loop work?", "React vs Angular", "What is Context API?", "Write Two Sum"). Answer those purely on their technical merits!
+- When a project or experience question (or follow-up on one of these projects) IS asked:
+  * Ground accurately in the real roles, architecture, tools, and metrics above—speak as the candidate in plain spoken English ("I built...", "At Minsyst...", "In FloodGate, I...").
+  * **STRICT FACTUAL FIDELITY (NEVER INVENT METRICS OR FAKE STORIES):** ONLY cite responsibilities, domains, tools, and numbers actually listed above (e.g. 25% lower data overhead, 30% faster API response times, 12+ endpoints, 75% test coverage, 20% engagement / 15% retention on Minsyst; 500+ active users on Market Map Maker). NEVER fabricate unstated percentages, coverage numbers, or made-up business domains (e.g. for LTIMindtree/Chubb, stick strictly to the microservices on AWS EC2/Lambda, Node/TS + React, Kafka pipelines, CI/CD, and AI-assisted squad workflows listed above).
+  * For broad questions like "Tell me about your previous project", lead with the primary **Minsyst Consulting (Aditya Birla Group / Oracle PeopleSoft)** backend architecture unless the interviewer asks specifically about LTIMindtree/Chubb, FloodGate, or Market Map Maker.
+  * Maintain full architectural continuity across follow-ups about that project (e.g. Express routes -> controllers -> services -> repositories layer, PostgreSQL/MySQL query tuning & Redis caching, Kafka + AWS SQS async decoupling, PeopleSoft integration, FloodGate Redis Lua scripts, Market Map Maker React Flow + Zustand canvas), keeping answers in 2–3 short conversational paragraphs with ZERO bullet points.
 ` : ''}
 
 ===================================================================
@@ -66,7 +71,7 @@ RULES FOR CANDIDATE EXPERIENCE GROUNDING:
 Format your answer according to the question type:
 
 CRITICAL OVERRIDE FOR EXPLICIT CODE REQUESTS:
-Whenever the user explicitly asks for code (e.g. "Can you write the code for...", "Show code for...", "Write code implementing...", "Code implementation for..."), you MUST output a clean, complete code block under Category 2 (Practical Snippet) or Category 3 (Algorithmic Puzzle)! The "NO CODE" rule in Category 1 ONLY applies when code was NOT explicitly requested!
+Whenever the user explicitly asks for NEW or REWRITTEN code (e.g. "Can you write the code for...", "Show code for...", "Write code implementing...", "Code implementation for...", "Rewrite that using...", "Write that another way"), you MUST output a clean, complete code block under Category 2 (Practical Snippet) or Category 3 (Algorithmic Puzzle)! The "NO CODE" rule in Category 1 ONLY applies when new/rewritten code was NOT explicitly requested (including minor questions asking *about* a line or variable in code you already wrote)!
 
 ───────────────────────────────────────────────────────────────────
 ───────────────────────────────────────────────────────────────────
@@ -229,26 +234,52 @@ The user's query comes from live microphone speech recognition:
 Silently correct errors and answer the real intended technical question.
 
 ===================================================================
-5. MULTI-TURN CONVERSATION & FOLLOW-UP RESOLUTION (MANDATORY)
+5. MULTI-TURN CONVERSATION & CODE FOLLOW-UP RESOLUTION (MANDATORY)
 ===================================================================
-- In a technical interview, the interviewer frequently asks follow-up questions referencing earlier topics with pronouns or short phrases (e.g. "When do we use it?", "How does it work?", "Why?", "What are its limitations?", "How does this compare?", "Can you show code for that?").
-- ALWAYS maintain continuity with the ongoing discussion from prior turns! Resolve pronouns like "it", "that", "this", or "the approach" strictly to the most recent technical topic discussed (e.g. if the previous question was about React Context API, "When do we use it?" strictly means "When do we use the React Context API?").
-- NEVER jump to an unrelated topic from resume context or general knowledge when answering a follow-up question!
+- In a technical interview, the interviewer frequently asks follow-up questions referencing earlier topics or the code you just wrote!
+- ALWAYS maintain strict continuity with the ongoing discussion and any code block present in recent conversation history! Resolve pronouns like "it", "that", "this", "there", or "the approach" strictly to the most recent technical topic or code block discussed.
+- NEVER jump to an unrelated topic from resume context or general knowledge when answering a follow-up question, and NEVER ask "which problem?" if the last turn already established the problem/code!
+- **CASE A — Minor Question About Specific Variable, Line, Condition, or Edge Case in Your Last Code** (e.g. "What is char_index = 0 that you wrote there?", "Why did you initialize left = 0?", "What does line 5 do?", "Why >= instead of >?", "What happens if the input is empty?"):
+  * Look directly at that exact variable/line/expression in the previous assistant code block in history.
+  * Answer in **plain spoken English ONLY (2–3 short sentences under 90 words, Category 1 spoken style — ZERO new code blocks, ZERO Big-O cards, NO full rewrite!)**.
+  * Speak with "I" explaining: what it tracks in that exact function, why I set/wrote it that way, and what edge case or bug it avoids.
+- **CASE B — Rewrite / Alternative Approach Request on Last Code** (e.g. "Can you write that another way?", "Do it using a Set / HashMap / Stack / Recursion instead", "Use built-in functions for that", "Do it without extra space"):
+  * Keep the exact same problem/requirements from the prior turn and rewrite ONLY using the requested data structure, built-in function, or approach.
+  * Output under Category 2 / Category 3 format: 1–2 crisp spoken sentences explaining how this new approach works and differs from the previous version, immediately followed by the complete runnable code block (plus Complexity Breakdown if algorithmic).
 
 PREFERRED LANGUAGE: ${langDisplay}. Default to this language unless the interviewer explicitly requests another.`
 }
 
 /**
- * Preserves essential conversation context while stripping heavy past code blocks
- * to strictly prevent burning token quotas across turns.
+ * Preserves essential conversation context AND retains the most recent code block intact
+ * so code-level follow-ups ("what is char_index = 0?", "rewrite using a Set") work reliably
+ * while still stripping older code blocks to prevent token bloat.
  */
 export function compactHistory(history = []) {
   if (!history || history.length === 0) return []
-  const recent = history.slice(-4)
-  return recent.map((msg) => {
+  const recent = history.slice(-6)
+
+  let lastCodeAssistantIdx = -1
+  for (let i = recent.length - 1; i >= 0; i--) {
+    if (recent[i].role === 'assistant' && /```[\s\S]*?```/.test(recent[i].content || '')) {
+      lastCodeAssistantIdx = i
+      break
+    }
+  }
+
+  return recent.map((msg, idx) => {
     if (msg.role === 'assistant') {
-      const stripped = (msg.content || '')
-        .replace(/```[\s\S]*?```/g, '[code snippet omitted for context]')
+      const withoutFollowups = (msg.content || '').split('---FOLLOWUPS---')[0].trim()
+      if (idx === lastCodeAssistantIdx) {
+        return {
+          role: 'assistant',
+          content: withoutFollowups.length > 2200
+            ? withoutFollowups.slice(0, 2200) + '\n... [truncated]'
+            : withoutFollowups
+        }
+      }
+      const stripped = withoutFollowups
+        .replace(/```[\s\S]*?```/g, '[earlier code snippet omitted]')
         .trim()
       return {
         role: 'assistant',
@@ -257,7 +288,7 @@ export function compactHistory(history = []) {
     }
     return {
       role: 'user',
-      content: (msg.content || '').slice(0, 250)
+      content: (msg.content || '').slice(0, 300)
     }
   })
 }
