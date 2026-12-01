@@ -34,6 +34,8 @@ export class SpeechService {
   private reconnectAttempts = 0
   private incompleteRetryCount = 0
   private isMuted = false
+  private recentlyCapturedInterim = ''
+  private recentlyCapturedInterimAt = 0
 
   constructor(callbacks: SpeechServiceCallbacks) {
     this.callbacks = callbacks
@@ -236,8 +238,24 @@ export class SpeechService {
           if (!transcript) return
 
           if (data.is_final) {
-            // Debounce rapid duplicate is_final events (<120ms)
+            // Skip duplicate finalization of an interim tail already answered manually within the last 2.5s
             const now = Date.now()
+            if (
+              this.recentlyCapturedInterim &&
+              now - this.recentlyCapturedInterimAt < 2500
+            ) {
+              const normFinal = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim()
+              const normCaptured = this.recentlyCapturedInterim.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim()
+              if (normFinal && normCaptured && (normCaptured.includes(normFinal) || normFinal === normCaptured)) {
+                this.recentlyCapturedInterim = ''
+                this.callbacks.onTranscriptUpdate('', this.getRollingTranscript())
+                this.callbacks.onStatusChange('listening')
+                return
+              }
+            }
+            this.recentlyCapturedInterim = ''
+
+            // Debounce rapid duplicate is_final events (<120ms)
             if (this.segments.length > 0) {
               const last = this.segments[this.segments.length - 1]
               if (now - last.timestamp < 120 && last.text === transcript) {
@@ -385,9 +403,15 @@ export class SpeechService {
    * Marks current speech as answered so subsequent words are tracked as a new turn or follow-up.
    * Does NOT wipe the rolling display buffer.
    */
-  public markAnswered() {
+  public markAnswered(capturedInterim = '') {
     this.lastAnsweredTimestamp = Date.now()
     this.incompleteRetryCount = 0
+    if (capturedInterim.trim()) {
+      this.recentlyCapturedInterim = capturedInterim.trim()
+      this.recentlyCapturedInterimAt = this.lastAnsweredTimestamp
+    } else {
+      this.recentlyCapturedInterim = ''
+    }
     if (this.autoTriggerTimer) {
       clearTimeout(this.autoTriggerTimer)
       this.autoTriggerTimer = null

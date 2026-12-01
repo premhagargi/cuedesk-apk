@@ -244,6 +244,7 @@ export const App: React.FC = () => {
     }
 
     let textToAsk = ''
+    let capturedInterim = ''
     let isReAnswer = false
     let messageIdToUse = targetMessageId || ''
 
@@ -262,6 +263,7 @@ export const App: React.FC = () => {
       if (pendingSpeech) {
         // We have newly spoken speech from the interviewer!
         textToAsk = pendingSpeech
+        capturedInterim = interim
       } else {
         // In Manual Mode: no new speech has arrived.
         // Re-generate the latest turn question from history if requested
@@ -277,7 +279,7 @@ export const App: React.FC = () => {
     if (!textToAsk) return
 
     // Mark current speech as answered so future words belong to the next turn or follow-up
-    speechServiceRef.current?.markAnswered()
+    speechServiceRef.current?.markAnswered(capturedInterim)
     setInterimTranscript('')
 
     // Auto-detect target language if user requested Python or JavaScript explicitly,

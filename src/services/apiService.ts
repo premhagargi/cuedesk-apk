@@ -42,8 +42,9 @@ async function streamDirectFromAI({
   signal?: AbortSignal
   startTime: number
 }): Promise<boolean> {
-  const systemPrompt = buildSystemPrompt(language, candidateContext)
   const compacted = compactHistory(history)
+  const topicContext = [prompt, ...compacted.slice(-2).map((m) => m.content)].join(' ')
+  const systemPrompt = buildSystemPrompt(language, candidateContext, topicContext)
   const messages = [
     { role: 'system', content: systemPrompt },
     ...compacted,

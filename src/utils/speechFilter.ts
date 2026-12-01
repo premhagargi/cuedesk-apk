@@ -78,17 +78,21 @@ export function isCasualBanter(text: string): boolean {
     'got it', 'all right', 'alright', 'makes sense', 'sounds good',
     'hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening',
     'thanks', 'thank you', 'welcome', 'great', 'awesome', 'perfect',
-    'take your time', 'no problem', 'no worries', 'bye', 'goodbye',
-    'hold on', 'one moment', 'one second', 'just a moment', 'give me a second',
-    'let me see', 'lets see', 'are you there'
+    'take your time', 'no problem', 'no worries', 'no problem at all', 'bye', 'goodbye',
+    'hold on', 'one moment', 'one second', 'one second please', 'just a moment', 'give me a second',
+    'let me see', 'lets see', 'are you there', 'are you ready', 'okay great', 'ok great',
+    'okay cool', 'ok cool', 'yes sure', 'alright great', 'all right great', 'sounds great',
+    'thank you very much', 'thank you so much', 'thanks a lot', 'lets get started',
+    'let us get started', 'lets begin', 'let us begin', 'shall we start', 'shall we begin',
+    'okay next question', 'moving on'
   ])
 
   if (acknowledgments.has(clean)) return true
 
   // If 1 or 2 words and not a known technical keyword (like "Big O", "Two Sum", "RAG", "Redux")
-  const techShortTokens = new Set(['rag', 'redux', 'sql', 'nosql', 'big o', 'two sum', 'jwt', 'cors', 'rest', 'api'])
+  const techShortTokens = new Set(['rag', 'redux', 'sql', 'nosql', 'big o', 'two sum', 'jwt', 'cors', 'rest', 'api', 'ngrx', 'rxjs'])
   if (words.length <= 2 && !techShortTokens.has(clean)) {
-    if (words.every((w) => ['yeah', 'yes', 'ok', 'okay', 'sure', 'right', 'so', 'um', 'uh', 'hmm', 'ah'].includes(w))) {
+    if (words.every((w) => ['yeah', 'yes', 'ok', 'okay', 'sure', 'right', 'so', 'um', 'uh', 'hmm', 'ah', 'great', 'good', 'cool', 'awesome', 'perfect', 'fine', 'alright', 'nice', 'thanks', 'thank'].includes(w))) {
       return true
     }
   }
@@ -97,7 +101,10 @@ export function isCasualBanter(text: string): boolean {
   const exactConnectionPhrases = new Set([
     'can you hear me',
     'can you hear me now',
+    'can you hear me okay',
+    'can you hear me clearly',
     'am i audible',
+    'am i clear',
     'are you audible',
     'i can hear you',
     'you are audible',
