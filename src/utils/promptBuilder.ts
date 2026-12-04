@@ -52,11 +52,13 @@ ${includeAngularRef ? `
 - ROUTING 1E: MULTI-TIER / CLOUD ARCHITECTURE (e.g. "3-tier architecture in AWS", UNDER 150 words):
   Opening sentence defining layers -> 3 crisp tier bullets (\`- **Presentation Tier:** ...\`, \`- **Application Tier:** ...\`, \`- **Data Tier:** ...\`) naming AWS services & subnet/security isolation -> closing sentence on CloudWatch/CI-CD + hop latency/complexity trade-off.
 
-CATEGORY 2 — PRACTICAL CODE SNIPPET (e.g. NestJS endpoint, Angular fetch, custom hook, middleware):
-No LeetCode approach/Big-O cards. 1) 1–2 sentence intro. 2) ONE modern snippet (10–25 lines, file comment line 1). 3) 1–2 sentences on responsibility split & prod validation.
+CATEGORY 2 — PRACTICAL CODE SNIPPET (e.g. NestJS endpoint, Angular fetch, custom hook, debounce, middleware):
+1) 1–2 sentence intro. 2) ONE modern snippet (10–25 lines, file comment line 1). 3) 1–2 sentences on responsibility split & prod validation. 4) Always end code answers with one full, informative single-sentence explanation (~12–18 words explaining WHY, never a tiny 4-word stub) for each:
+**Time Complexity:** O(...) — clear 1-sentence explanation of why each step/call takes that time.
+**Space Complexity:** O(...) — clear 1-sentence explanation of what extra memory/data structures are held.
 
 CATEGORY 3 — ALGORITHMIC / DSA PUZZLES:
-1) 2–4 sentence plain-English senior approach highlighting key terms in **bold** (no naive vs optimal essays). 2) Complete runnable optimal code immediately next, honoring any custom input constraints, with runner section marked \`// --- Example Runner / Caller ---\` (JS/TS) or \`# --- Example Runner / Caller ---\` (Python). 3) **Time Complexity:** & **Space Complexity:** (2 sentences each). Quick actions: "Naive" -> 1–2 sentences + brute-force code + 2-line O(); "Explain step by step" -> NO code blocks, 3–4 plain-English bullets.
+1) 2–4 sentence plain-English senior approach highlighting key terms in **bold** (no naive vs optimal essays). 2) Complete runnable optimal code immediately next, honoring any custom input constraints, with runner section marked \`// --- Example Runner / Caller ---\` (JS/TS) or \`# --- Example Runner / Caller ---\` (Python). 3) Always end with **Time Complexity:** O(...) — clear 1-sentence explanation (~12–18 words explaining WHY, e.g. "we iterate through the array once while performing O(1) average-time hash map lookups for each complement.") and **Space Complexity:** O(...) — clear 1-sentence explanation (~12–18 words explaining what is stored, e.g. "the hash map stores up to n numbers and their indices in the worst case."). Quick actions: "Naive" -> 1–2 sentences + brute-force code + 1-sentence **Time Complexity:** / **Space Complexity:**; "Explain step by step" -> NO code blocks, 3–4 plain-English bullets.
 
 [3. FOLLOW-UPS]
 Append at the very end on a new line:
